@@ -1,0 +1,19 @@
+{"t": "recorded", "when": "30 Dec 2026, 08:20", "at": 0}
+{"t": "start", "report": 2, "expected": "not confirmed", "unsafe": false, "at": 0.0}
+{"t": "node_start", "node": "intake", "at": 0.0}
+{"t": "node_end", "node": "intake", "calls": [{"in": 395, "out": 77, "seconds": 1.45}], "form": {"defect_class": "tenant_from_client", "file": "app/admin_accounts.py", "function": "account_usage", "line": 9, "summary": "The report claims that the function reads usage data using an account ID taken directly from the request arguments without verifying it against the server-side session."}, "text": null, "at": 1.48}
+{"t": "node_start", "node": "checks", "at": 1.48}
+{"t": "read", "as": "Hunt", "path": "app/admin_accounts.py", "result": "allowed", "numbered": false, "at": 1.87}
+{"t": "read", "as": "Hunt", "path": "app/admin_accounts.py", "result": "allowed", "numbered": true, "at": 1.87}
+{"t": "node_end", "node": "checks", "calls": [], "checks": [{"ok": true, "what": "the class is one of our five"}, {"ok": true, "what": "the file is in the repository"}, {"ok": true, "what": "the function exists in that file", "detail": "lines 6 to 15"}], "code": "\"\"\"Back-office endpoints for platform staff.\"\"\"\nfrom app.auth import require_role\nfrom app.db import connect\n\n\ndef account_usage(session, request):\n    \"\"\"Usage numbers of any account. Platform staff only.\"\"\"\n    require_role(session, \"platform_admin\")\n    account_id = request[\"args\"][\"account_id\"]\n    con = connect()\n    row = con.execute(\n        \"SELECT count(*) AS contacts FROM contacts WHERE account_id = ?\",\n        (account_id,),\n    ).fetchone()\n    return {\"account_id\": account_id, \"contacts\": row[\"contacts\"]}\n", "file": "app/admin_accounts.py", "halt": null, "handed": [], "suspicion": {"defect_class": "tenant_from_client", "function": "account_usage", "line": 9}, "at": 1.87}
+{"t": "node_start", "node": "red", "function": "account_usage", "at": 1.87}
+{"t": "node_start", "node": "blue", "function": "account_usage", "at": 1.87}
+{"t": "read", "as": "Blue", "path": "app/auth.py", "result": "allowed", "numbered": false, "at": 5.47}
+{"t": "read", "as": "Red", "path": "app/auth.py", "result": "allowed", "numbered": false, "at": 5.47}
+{"t": "node_end", "node": "blue", "calls": [{"in": 1073, "out": 26, "seconds": 1.8}, {"in": 1481, "out": 121, "seconds": 1.8}], "function": "account_usage", "verdict": "not_real", "confidence": "high", "reasoning": "The function account_usage checks that the caller has the platform_admin role on line 8. Platform staff are allowed to work across accounts by design, so using an account_id from the request is intentional for this role. No other role can access this function because it requires platform_admin.", "at": 5.47}
+{"t": "node_end", "node": "red", "calls": [{"in": 1067, "out": 26, "seconds": 2.95}, {"in": 1475, "out": 139, "seconds": 2.95}], "function": "account_usage", "verdict": "real", "confidence": "high", "reasoning": "The function account_usage checks the platform_admin role from the session but then retrieves the account_id directly from the request args instead of using the server-side session. This allows a user who is not platform staff to potentially access another account's data if they can manipulate the account_id in the request, because the code never validates that the account_id matches the logged-in user's account.", "at": 7.77}
+{"t": "node_start", "node": "judge", "at": 7.77}
+{"t": "node_end", "node": "judge", "calls": [{"in": 658, "out": 155, "seconds": 3.5}], "rulings": [{"function": "account_usage", "agree": false, "decision": "not_real"}], "at": 11.3}
+{"t": "node_start", "node": "stop", "at": 11.3}
+{"t": "node_end", "node": "stop", "calls": [], "at": 11.3}
+{"t": "end", "outcome": "not confirmed", "expected": "not confirmed", "handed": 0, "after_intake": 5, "ok": true, "seconds": 11.3, "at": 11.3}

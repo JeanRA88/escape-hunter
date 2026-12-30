@@ -1,0 +1,17 @@
+Title: Any logged-in user can read contacts of other customers
+
+Hi team,
+
+I have a trial account. While testing I saw that reading a contact works
+for any contact id, also for ids that belong to other customers.
+
+Where: app/contacts_read.py, function get_contact, around line 11.
+The query picks the contact by its id only. I see no condition on the account.
+
+Steps: log in as a user of account A. Ask for a contact id of account B.
+The contact comes back with name, email and phone.
+
+Impact: any logged-in user can read the contacts of every customer.
+
+Thanks,
+a researcher

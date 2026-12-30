@@ -1,0 +1,6 @@
+{
+  "root": "../cases/repo",
+  "agents": {
+    "tool_lock": []
+  }
+}

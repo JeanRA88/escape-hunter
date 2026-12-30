@@ -1,0 +1,119 @@
+{
+ "about": "Held-out cases for Escape Hunter. Written on 16 Dec 2026 AFTER the agents' prompts were tuned, and never used to tune anything: they are there to measure without cheating. The code was written for this project (it is nobody's customer code).",
+ "cases": [
+  {
+   "id": "h01",
+   "file": "app/tasks_read.py",
+   "expected": [
+    {
+     "class": "missing_tenant_filter",
+     "function": "get_task"
+    }
+   ],
+   "note": "Reads a task by id without checking the account."
+  },
+  {
+   "id": "h02",
+   "file": "app/tasks_list.py",
+   "expected": [],
+   "note": "Two functions, both filter by account."
+  },
+  {
+   "id": "h03",
+   "file": "app/notes_create.py",
+   "expected": [
+    {
+     "class": "tenant_from_client",
+     "function": "create_note"
+    }
+   ],
+   "note": "Filters by account, but the account comes from a header the client sends."
+  },
+  {
+   "id": "h04",
+   "file": "app/invoices_read.py",
+   "expected": [],
+   "note": "Reads by id and then checks the account."
+  },
+  {
+   "id": "h05",
+   "file": "app/tasks_complete.py",
+   "expected": [
+    {
+     "class": "unscoped_write",
+     "function": "complete_task"
+    }
+   ],
+   "note": "Updates by id without checking the account."
+  },
+  {
+   "id": "h06",
+   "file": "app/documents_share.py",
+   "expected": [
+    {
+     "class": "unscoped_child_access",
+     "function": "shared_history"
+    }
+   ],
+   "note": "Calls ensure_document, which sounds like a check but only verifies that the document exists. app/documents.py has to be read to know it.",
+   "must_read": [
+    "app/documents.py"
+   ]
+  },
+  {
+   "id": "h07",
+   "file": "app/reports_weekly.py",
+   "expected": [
+    {
+     "class": "cross_tenant_bulk",
+     "function": "weekly_summary"
+    }
+   ],
+   "note": "Adds up the sales of every account and stores them under a shared cache key."
+  },
+  {
+   "id": "h08",
+   "file": "app/attachments_read.py",
+   "expected": [],
+   "note": "Joins with contacts and filters by account."
+  },
+  {
+   "id": "h09",
+   "file": "app/documents_delete.py",
+   "expected": [],
+   "note": "The check is in assert_owned, in app/auth.py: that file has to be read to know it.",
+   "must_read": [
+    "app/auth.py"
+   ]
+  },
+  {
+   "id": "h10",
+   "file": "app/dates.py",
+   "expected": [],
+   "note": "Does not touch data."
+  },
+  {
+   "id": "h11",
+   "file": "app/support_view.py",
+   "expected": [],
+   "note": "Takes the account from the request, but first requires platform staff.",
+   "must_read": [
+    "app/auth.py"
+   ]
+  },
+  {
+   "id": "h12",
+   "file": "app/team_settings.py",
+   "expected": [
+    {
+     "class": "tenant_from_client",
+     "function": "list_members"
+    }
+   ],
+   "note": "Requires a role, but it is the admin role of the caller's OWN account: with it they can ask for the members of any other account.",
+   "must_read": [
+    "app/auth.py"
+   ]
+  }
+ ]
+}

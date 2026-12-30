@@ -1,0 +1,8 @@
+Title: Contact history download leaks data of other accounts
+
+Hello,
+
+In app/contacts_read.py the function download_contact_history returns the full
+history of a contact for any contact id. There is no check on the account.
+
+Any logged-in user can download the history of contacts of other customers.

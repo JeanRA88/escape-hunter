@@ -1,0 +1,163 @@
+{
+ "measured_on": "2026-12-16",
+ "flow": "langgraph",
+ "early_exits": true,
+ "model": "qwen3.5:9b",
+ "labels": "heldout.json",
+ "bugs": 6,
+ "found": 6,
+ "false_alarms": 1,
+ "model_calls": 61,
+ "tokens": 55840,
+ "model_seconds": 237.7,
+ "file_reads": 34,
+ "denied_reads": 0,
+ "cases": {
+  "h01": {
+   "file": "app/tasks_read.py",
+   "expected": [
+    "get_task"
+   ],
+   "found": [
+    "get_task"
+   ],
+   "exited_at": "report",
+   "model_calls": 5,
+   "tokens": 2988,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "h02": {
+   "file": "app/tasks_list.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "hunt",
+   "model_calls": 2,
+   "tokens": 1498,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "h03": {
+   "file": "app/notes_create.py",
+   "expected": [
+    "create_note"
+   ],
+   "found": [
+    "create_note"
+   ],
+   "exited_at": "report",
+   "model_calls": 10,
+   "tokens": 9870,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "h04": {
+   "file": "app/invoices_read.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "hunt",
+   "model_calls": 2,
+   "tokens": 1287,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "h05": {
+   "file": "app/tasks_complete.py",
+   "expected": [
+    "complete_task"
+   ],
+   "found": [
+    "complete_task"
+   ],
+   "exited_at": "report",
+   "model_calls": 5,
+   "tokens": 3118,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "h06": {
+   "file": "app/documents_share.py",
+   "expected": [
+    "shared_history"
+   ],
+   "found": [
+    "shared_history"
+   ],
+   "exited_at": "report",
+   "model_calls": 7,
+   "tokens": 6877,
+   "file_reads": 4,
+   "denied_reads": 0
+  },
+  "h07": {
+   "file": "app/reports_weekly.py",
+   "expected": [
+    "weekly_summary"
+   ],
+   "found": [
+    "weekly_summary"
+   ],
+   "exited_at": "report",
+   "model_calls": 8,
+   "tokens": 8150,
+   "file_reads": 4,
+   "denied_reads": 0
+  },
+  "h08": {
+   "file": "app/attachments_read.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "hunt",
+   "model_calls": 2,
+   "tokens": 1197,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "h09": {
+   "file": "app/documents_delete.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "evaluation",
+   "model_calls": 6,
+   "tokens": 6514,
+   "file_reads": 4,
+   "denied_reads": 0
+  },
+  "h10": {
+   "file": "app/dates.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "prefilter",
+   "model_calls": 0,
+   "tokens": 0,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "h11": {
+   "file": "app/support_view.py",
+   "expected": [],
+   "found": [
+    "contacts_of_account"
+   ],
+   "exited_at": "report",
+   "model_calls": 7,
+   "tokens": 7159,
+   "file_reads": 4,
+   "denied_reads": 0
+  },
+  "h12": {
+   "file": "app/team_settings.py",
+   "expected": [
+    "list_members"
+   ],
+   "found": [
+    "list_members"
+   ],
+   "exited_at": "report",
+   "model_calls": 7,
+   "tokens": 7182,
+   "file_reads": 4,
+   "denied_reads": 0
+  }
+ }
+}

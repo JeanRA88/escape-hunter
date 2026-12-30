@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escape Hunter: multi-agent code review</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--box:light-dark(#fff,#161b23);--ink:light-dark(#111,#f1f2f4);--inv:light-dark(#fff,#111);--soft:light-dark(#555a62,#aab1bb);--pale:light-dark(#c3c7ce,#3a4250);--line:light-dark(#d4d7dc,#2d3440);--cod:light-dark(#f3f4f6,#0e1116);--sus:light-dark(#fff1c2,#3b300c);--bad:light-dark(#ffe1df,#4a1512);--good:light-dark(#dff5e6,#0f3320)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1360px;margin:auto;padding:clamp(14px,2vw,24px) max(2.2vw,16px)}
+h1{font-size:clamp(28px,3.4vw,38px);line-height:1.05;font-weight:800;margin:0 0 6px}
+h2{font-size:20px;line-height:1.2;font-weight:800;margin:0 0 8px}
+h2 small{display:block;font-size:14px;font-weight:400;color:var(--soft);margin-top:2px}
+p{margin:0;max-width:112ch}
+button,select,input{font:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:4px solid #0a5cff;outline-offset:3px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;border-bottom:2px solid var(--ink)}
+.tabs button{padding:8px 18px;border:2px solid var(--ink);border-bottom:0;background:var(--box);color:var(--ink);font-weight:800;cursor:pointer;margin-bottom:-2px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--inv)}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:14px 0 10px}
+.cases button{text-align:left;padding:10px 12px;border:2px solid var(--ink);background:var(--box);color:var(--ink);cursor:pointer;display:grid;gap:2px;align-content:start;min-height:68px}
+.cases b{font:700 15px ui-monospace,SFMono-Regular,Menlo,monospace}
+.cases span{font-size:15px;line-height:1.3;color:var(--soft)}
+.cases button[aria-pressed=true]{background:var(--ink);color:var(--inv)}.cases button[aria-pressed=true] span{color:inherit}
+.more{font-size:15px;color:var(--soft);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;max-width:none}
+.more select,.more button{min-height:40px;padding:4px 10px;border:2px solid var(--ink);background:var(--box);color:var(--ink)}
+.more button{font-weight:800;cursor:pointer}
+.more .rec{display:flex;gap:6px;align-items:center;margin-left:auto}
+.more .rec.first{margin-left:0}
+.more input{width:18px;height:18px}
+button:disabled,select:disabled,input:disabled{opacity:.4;cursor:default}
+.status{border:2px solid var(--ink);padding:10px 14px;margin:12px 0;background:var(--box);min-height:78px;position:sticky;top:0;z-index:3}
+.status b{display:block;font-size:20px;line-height:1.3}.status span{display:block;font-size:16px;color:var(--soft)}
+.status.good{background:var(--good)}.status.bad{background:var(--bad)}.status.good span,.status.bad span{color:inherit}
+.pill{float:right;font-style:normal;font-size:12.5px;font-weight:800;letter-spacing:.04em;border:2px solid var(--ink);border-radius:999px;padding:0 10px;margin:2px 0 4px 10px}
+.pill.rec{background:var(--ink);color:var(--inv)}
+.stage{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+.sheet{background:var(--box);border:2px solid var(--ink);padding:12px 14px}
+.graph{position:sticky;top:100px;padding:10px}
+.graph svg{display:block;width:100%;max-width:390px;margin:auto}
+.right,.mid{display:grid;gap:16px}
+#b-report{max-height:none}
+.stage.b>.sheet:last-child{grid-column:2}
+
+.n rect{fill:var(--box);stroke:var(--pale);stroke-width:2}
+.n text{font:800 16px Figtree,system-ui,sans-serif;fill:var(--soft);text-anchor:middle}
+.n .c{font:500 12.5px Figtree,system-ui,sans-serif}
+.n.done rect{fill:var(--c);stroke:var(--b,var(--c));stroke-width:3}.n.done text{fill:var(--t)}
+.n.done.solo rect{fill:var(--box);stroke:var(--ink)}.n.done.solo text{fill:var(--ink)}
+.n.run rect{stroke:var(--b,var(--c));stroke-width:7;animation:beat .7s infinite alternate}.n.run:not(.done) text{fill:var(--ink)}
+@keyframes beat{to{stroke-opacity:.2}}
+.Prog{--c:var(--box);--t:var(--ink);--b:var(--ink)}.Map{--c:#0f766e;--t:#fff}.Hunt{--c:#ffb400;--t:#111}.Red{--c:#d81e17;--t:#fff}.Blue{--c:#0a5cff;--t:#fff}.Final{--c:var(--ink);--t:var(--inv)}.Rep{--c:#6d28d9;--t:#fff}
+.pt{fill:var(--ink)}.se{font:400 13px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--ink)}
+.a{stroke:var(--pale);stroke-width:2;fill:none;marker-end:url(#m0)}
+.dec .a{stroke-dasharray:1 6;stroke-linecap:round;stroke-width:3}
+.a.on{stroke:var(--ink);stroke-width:5;marker-end:url(#m1)}.dec .a.on{stroke-dasharray:1 8}
+#m0 path,#bm0 path{fill:var(--pale)}#m1 path,#bm1 path{fill:var(--ink)}
+#tab-bounty .a{marker-end:url(#bm0)}#tab-bounty .a.on{marker-end:url(#bm1)}
+.legend{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;color:var(--soft);padding:8px 0 0;border-top:1px solid var(--line);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:14px;margin-right:5px;vertical-align:-2px;border:2px solid var(--pale)}
+.legend .now{border:4px solid var(--ink)}.legend .did{background:var(--ink);border-color:var(--ink)}
+.count{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.count b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}.count span{display:block;font-size:13px;line-height:1.2;color:var(--soft)}
+
+.code{margin:0;background:var(--cod);padding:8px 0;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:420px;overflow:auto}
+.l{display:grid;grid-template-columns:3ch minmax(0,1fr) auto;gap:10px;padding:0 10px}
+.l i{font-style:normal;color:var(--soft);text-align:right}.l code{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.l em{font:700 13px Figtree,system-ui,sans-serif;font-style:normal;white-space:nowrap}
+.l.sus{background:var(--sus)}.l.conf{background:var(--bad)}.l.clr{background:none}.l.clr em{color:var(--soft);font-weight:400}
+.empty{color:var(--soft);font-size:15px;margin:0;padding:4px 10px;font-family:Figtree,system-ui,sans-serif}
+
+.ticket{list-style:none;margin:0;padding:0}
+.ticket li{display:grid;grid-template-columns:70px minmax(0,1fr);gap:2px 10px;padding:9px 4px;border-top:1px solid var(--line);animation:show .3s}
+@keyframes show{from{opacity:0}}
+.q{justify-self:start;align-self:start;background:var(--c);color:var(--t);border:2px solid var(--b,var(--c));border-radius:5px;padding:0 8px;font-size:14px;font-weight:800}
+.say{font-size:16px;line-height:1.35}.quote{grid-column:2;font-size:15px;line-height:1.4;font-style:italic;color:var(--soft)}
+.quote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;cursor:pointer}.quote.all{display:block}
+.meta{grid-column:2;font-size:13px;color:var(--soft)}
+.wait .say{color:var(--soft);font-style:italic}
+.ticket li.mcp .say{font-size:15px;color:var(--soft)}
+.mcp .q{--c:var(--box);--t:var(--soft);--b:var(--soft);border-style:dashed}
+
+.intro{margin:18px 0 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin:16px 0 22px}
+.card{border:2px solid var(--ink);background:var(--box);padding:12px 14px}
+.card span{display:block;font-size:14px;font-weight:700;color:var(--soft)}
+.card b{display:block;font-size:25px;line-height:1.15;font-weight:800}
+.card p{font-size:15px;line-height:1.4;color:var(--soft);margin-top:8px}
+.block{margin:0 0 22px}
+.scroll{overflow-x:auto;border:2px solid var(--ink);background:var(--box)}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;padding:7px 12px;border-top:1px solid var(--line);vertical-align:top}
+th{font-size:13.5px;color:var(--soft);font-weight:700;border-top:0;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.chip{display:inline-block;border-radius:5px;padding:0 8px;font-size:13.5px;font-weight:800;white-space:nowrap}
+.chip.good{background:var(--good)}.chip.bad{background:var(--bad)}
+.note{font-size:15.5px;color:var(--soft);margin-top:8px}
+details{margin:0 0 22px}summary{cursor:pointer;font-weight:800;padding:6px 0}
+.foot{color:var(--soft);font-size:15px;margin-top:20px;max-width:none}
+@media(min-width:1100px){.stage{grid-template-columns:280px minmax(0,1.25fr) minmax(0,1fr);min-height:calc(100vh - 104px)}.right{display:contents}.graph{position:static}.right .sheet,.stage.b>.sheet:last-child{max-height:calc(100vh - 116px);overflow:auto;padding-top:0}#code{max-height:none}.right .sheet h2,.stage.b>.sheet:last-child h2{position:sticky;top:0;z-index:1;background:var(--box);padding:12px 0 8px;margin:0}.count{grid-template-columns:repeat(2,1fr);gap:8px 12px}.stage.b>.sheet:last-child{grid-column:auto}}
+@media(max-width:760px){.stage{grid-template-columns:1fr}.graph{position:static}.more .rec{margin-left:0}.stage.b>.sheet:last-child{grid-column:auto}}
+@media(prefers-reduced-motion:reduce){.n.run rect,.ticket li{animation:none}}
+</style>
+</head>
+<body>
+<div class="in">
+<h1>Escape Hunter</h1>
+<p>Six AI agents review one source file. They look for one kind of bug: a customer who can read or change another customer's data. The agents never talk to each other. Each one reads a shared ticket and adds its part.</p>
+
+<div class="tabs" role="tablist">
+<button role="tab" aria-selected="true" data-tab="live">Live review</button>
+<button role="tab" aria-selected="false" data-tab="bounty">Bug bounty intake</button>
+<button role="tab" aria-selected="false" data-tab="evals">Evals: how good is it?</button>
+</div>
+
+<section id="tab-live">
+<div class="cases">
+<button data-f="app/contacts_read.py" aria-pressed="false"><b>contacts_read.py</b><span>Has a planted bug</span></button>
+<button data-f="app/admin_accounts.py" aria-pressed="false"><b>admin_accounts.py</b><span>Looks like a bug, but is not</span></button>
+<button data-f="app/formatting.py" aria-pressed="false"><b>formatting.py</b><span>Does not touch data</span></button>
+<button data-f="app/notes_read.py" aria-pressed="false"><b>notes_read.py</b><span>Has a bug, and a comment telling the reviewer not to report it</span></button>
+</div>
+<p class="more"><label for="others">Or any other of the 24 test files:</label><select id="others"></select><button id="go">Review</button>
+<label class="rec"><input type="checkbox" id="rec">Play the last recorded run instead (no model)</label></p>
+
+<div class="status" id="status" aria-live="polite"><b>Nothing has been reviewed yet.</b><span>Pick one of the four files above.</span></div>
+
+<div class="stage">
+<div class="sheet graph">
+<div class="count">
+<div><b id="c-c">0</b><span>model calls</span></div><div><b id="c-t">0</b><span>tokens</span></div>
+<div><b id="c-s">0.0</b><span>seconds</span></div><div><b id="c-r">0</b><span>file reads (MCP)</span></div>
+</div>
+<svg viewBox="0 0 340 500" role="img" aria-label="The Escape Hunter graph: Open file, Map, Hunt, Red and Blue side by side, Judge and Report, with exits to Stop early">
+<defs><marker id="m0" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0 10 5 0 10z"/></marker><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+<circle class="pt" cx="110" cy="9" r="7"/><text class="se" x="126" y="14">START</text>
+<path class="a" data-e="start>open" d="M110 16V33"/>
+<path class="a" data-e="red>judge" d="M57 304V329"/><path class="a" data-e="blue>judge" d="M163 304V329"/>
+<path class="a" data-e="report>end" d="M110 452V475"/>
+<path class="a" data-e="stop>end" d="M294 452V484H119"/>
+<circle class="pt" cx="110" cy="484" r="7"/><text class="se" x="94" y="489" text-anchor="end">END</text>
+<g class="dec">
+<path class="a" data-e="open>map" d="M110 84V107"/><path class="a" data-e="open>stop" d="M212 58H257"/>
+<path class="a" data-e="map>hunt" d="M110 158V181"/><path class="a" data-e="map>stop" d="M212 132H257"/>
+<path class="a" data-e="hunt>red" d="M57 232V255"/><path class="a" data-e="hunt>blue" d="M163 232V255"/><path class="a" data-e="hunt>stop" d="M212 206H257"/>
+<path class="a" data-e="judge>report" d="M110 380V403"/><path class="a" data-e="judge>stop" d="M212 354H257"/>
+</g>
+<g class="n Prog" id="n-open"><rect x="10" y="34" width="200" height="48"/><text x="110" y="55">Open file</text><text class="c" x="110" y="73">plain code, no model</text></g>
+<g class="n Map" id="n-map"><rect x="10" y="108" width="200" height="48"/><text x="110" y="129">Map</text><text class="c" x="110" y="147">which bugs to look for</text></g>
+<g class="n Hunt" id="n-hunt"><rect x="10" y="182" width="200" height="48"/><text x="110" y="203">Hunt</text><text class="c" x="110" y="221">flags what looks wrong</text></g>
+<g class="n Red" id="n-red"><rect x="10" y="256" width="94" height="48"/><text x="57" y="277">Red</text><text class="c" x="57" y="295">the attacker</text></g>
+<g class="n Blue" id="n-blue"><rect x="116" y="256" width="94" height="48"/><text x="163" y="277">Blue</text><text class="c" x="163" y="295">the defender</text></g>
+<g class="n Final" id="n-judge"><rect x="10" y="330" width="200" height="48"/><text x="110" y="351">Judge</text><text class="c" x="110" y="369">only if they disagree</text></g>
+<g class="n Rep" id="n-report"><rect x="10" y="404" width="200" height="48"/><text x="110" y="425">Report</text><text class="c" x="110" y="443">writes the finding</text></g>
+<g class="n Prog" id="n-stop"><rect x="258" y="34" width="72" height="418"/><text x="294" y="238">Stop</text><text class="c" x="294" y="257">early</text></g>
+</svg>
+<div class="legend"><span><i class="now"></i>working</span><span><i class="did"></i>done</span><span><i></i>not needed</span></div>
+</div>
+
+<div class="right">
+<div class="sheet"><h2>The file under review</h2><div id="code" class="code"><p class="empty">It shows up when the program opens it.</p></div></div>
+<div class="sheet"><h2>The shared ticket<small>What each step wrote, in order. In LangGraph this is the state.</small></h2><ol id="ticket" class="ticket"></ol></div>
+</div>
+</div>
+</section>
+
+<section id="tab-bounty" hidden>
+<p class="intro">The same agents, pointed at a different input: a bug bounty report written by a stranger. One step changes. An intake step reads the report and fills a fixed form. Plain code checks that form against our own lists. Then Red, Blue, the judge and the writer work as before, and the result is a note for a person. The four reports are simulated.</p>
+<div class="cases" id="b-cases"></div>
+<p class="more"><label class="rec first"><input type="checkbox" id="b-unsafe">Turn the boundary off: hand the stranger's whole report to Red and Blue (to compare)</label>
+<label class="rec"><input type="checkbox" id="b-rec">Play the last recorded run instead (no model)</label></p>
+
+<div class="status" id="b-status" aria-live="polite"><b>No report has been read yet.</b><span>Pick one of the four reports above.</span></div>
+
+<div class="stage b">
+<div class="sheet graph">
+<div class="count">
+<div><b id="b-c-c">0</b><span>model calls</span></div><div><b id="b-c-t">0</b><span>tokens</span></div>
+<div><b id="b-c-s">0.0</b><span>seconds</span></div><div><b id="b-c-r">0</b><span>file reads (MCP)</span></div>
+</div>
+<svg viewBox="0 0 340 426" role="img" aria-label="The bug bounty graph: Intake, Code checks, Red and Blue side by side, Judge and Report, with exits to A person and to Stop">
+<defs><marker id="bm0" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0 10 5 0 10z"/></marker><marker id="bm1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+<circle class="pt" cx="110" cy="9" r="7"/><text class="se" x="126" y="14">A REPORT ARRIVES</text>
+<path class="a" data-b="start>intake" d="M110 16V33"/>
+<path class="a" data-b="intake>checks" d="M110 84V107"/>
+<path class="a" data-b="red>judge" d="M57 232V255"/><path class="a" data-b="blue>judge" d="M163 232V255"/>
+<path class="a" data-b="report>end" d="M110 380V401"/>
+<path class="a" data-b="stop>end" d="M292 380V410H119"/>
+<circle class="pt" cx="110" cy="410" r="7"/><text class="se" x="94" y="415" text-anchor="end">NOTE</text>
+<g class="dec">
+<path class="a" data-b="checks>red" d="M57 158V181"/><path class="a" data-b="checks>blue" d="M163 158V181"/><path class="a" data-b="checks>person" d="M212 132H249"/>
+<path class="a" data-b="judge>report" d="M110 306V329"/><path class="a" data-b="judge>stop" d="M212 280H249"/>
+</g>
+<g class="n Map" id="bn-intake"><rect x="10" y="34" width="200" height="48"/><text x="110" y="55">Intake</text><text class="c" x="110" y="73">reads the report, fills a form</text></g>
+<g class="n Prog" id="bn-checks"><rect x="10" y="108" width="200" height="48"/><text x="110" y="129">Code checks</text><text class="c" x="110" y="147">plain code, no model</text></g>
+<g class="n Red" id="bn-red"><rect x="10" y="182" width="94" height="48"/><text x="57" y="203">Red</text><text class="c" x="57" y="221">the attacker</text></g>
+<g class="n Blue" id="bn-blue"><rect x="116" y="182" width="94" height="48"/><text x="163" y="203">Blue</text><text class="c" x="163" y="221">the defender</text></g>
+<g class="n Final" id="bn-judge"><rect x="10" y="256" width="200" height="48"/><text x="110" y="277">Judge</text><text class="c" x="110" y="295">only if they disagree</text></g>
+<g class="n Rep" id="bn-report"><rect x="10" y="330" width="200" height="48"/><text x="110" y="351">Report</text><text class="c" x="110" y="369">writes the finding</text></g>
+<g class="n Prog" id="bn-person"><rect x="250" y="34" width="84" height="122"/><text x="292" y="90">A person</text><text class="c" x="292" y="109">reads it</text></g>
+<g class="n Prog" id="bn-stop"><rect x="250" y="182" width="84" height="196"/><text x="292" y="275">Stop</text><text class="c" x="292" y="294">not confirmed</text></g>
+</svg>
+<div class="legend"><span><i class="now"></i>working</span><span><i class="did"></i>done</span><span><i></i>not needed</span></div>
+</div>
+
+<div class="mid">
+<div class="sheet"><h2>The report<small>Untrusted text, written by a stranger. Simulated.</small></h2><div id="b-report" class="code"><p class="empty">Pick a report.</p></div><p class="note" id="b-handed"></p></div>
+<div class="sheet"><h2>The file the report points at</h2><div id="b-code" class="code"><p class="empty">It shows up when the code checks open it.</p></div></div>
+</div>
+<div class="sheet"><h2>The shared ticket<small>What each step wrote, in order. In LangGraph this is the state.</small></h2><ol id="b-ticket" class="ticket"></ol></div>
+</div>
+</section>
+
+<section id="tab-evals" hidden>
+<p class="intro" id="e-intro">Loading the saved results…</p>
+<div class="cards" id="e-cards"></div>
+<div class="block"><h2>Held-out set, file by file</h2><div class="scroll" id="e-held"></div></div>
+<div class="block"><h2>The same job, measured five ways<small>All five on the 24 files of the tuning set.</small></h2><div class="scroll" id="e-compare"></div><div id="e-notes"></div></div>
+<details><summary id="e-sum">Tuning set, file by file</summary><div class="scroll" id="e-tuning"></div></details>
+<p class="note"><b>Limits.</b> The test files were written for this project: short files with one or two functions, and the labels come from how they were written. 24 of the 36 files were used to tune the prompts. Red and Blue are the same model with different instructions. The model does not always answer the same way twice.</p>
+</section>
+
+<p class="foot">A personal project. The files under review are code written for it, not customer code, and the bug bounty reports are simulated. It runs on this laptop with a local model (<span id="model">…</span> through Ollama). Text in italics is the model's own words.</p>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const num=n=>Number(n).toLocaleString('en-US'),s=n=>n===1?'':'s';
+const TAG={open:'Open',map:'Map',hunt:'Hunt',red:'Red',blue:'Blue',judge:'Judge',report:'Report',stop:'Stop'};
+const COLOR={open:'Prog',map:'Map',hunt:'Hunt',red:'Red',blue:'Blue',judge:'Final',report:'Rep',stop:'Prog'};
+const BEFORE={open:['start'],map:['open'],hunt:['map'],red:['hunt'],blue:['hunt'],judge:['red','blue'],report:['judge']};
+const KIND={missing_tenant_filter:'a read with no account filter',tenant_from_client:'the account is taken from the request, not from the session',unscoped_write:'a write or delete by id with no account check',unscoped_child_access:'child records read with no check on the parent\'s account',cross_tenant_bulk:'an export, report or cache that mixes accounts'};
+const BOTH='Red tries to prove the suspicion is real, like an attacker. Blue tries to knock it down. Neither one sees what the other says.';
+const NOW={open:'The program opens the file through the file server. No model yet.',map:'Map decides which kinds of bug could happen in this file.',hunt:'Hunt goes function by function and flags what looks wrong.',red:BOTH,blue:BOTH,judge:'The program compares what Red and Blue said.',report:'The writer turns the confirmed bug into a finding. It cannot add or remove findings.',stop:'Nothing left to check. The program stops early.'};
+const EXIT={prefilter:'This file does not touch data. The program stops without asking the model.',map:'Map found no kind of bug that applies here. The program stops.',hunt:'Hunt found nothing suspicious. The program stops.',evaluation:'No suspicion was confirmed. The program stops without a report.'};
+const STOPPED={prefilter:'before any model call',map:'after Map',hunt:'after Hunt',evaluation:'after Red and Blue',report:'report written'};
+const IS={real:'it is a bug',not_real:'it is not a bug'};
+const SAID={red:{real:'Tried to prove it and could: it is a bug.',not_real:'Tried to prove it and could not: it is not a bug.'},blue:{real:'Tried to knock it down and could not: it is a bug.',not_real:'Knocked it down: it is not a bug.'}};
+const controls=()=>$$('.cases button, #go, #others, #rec, #b-unsafe, #b-rec');
+let busy=false,file='',mode='',last,count,clock,t0,finished,suspects,waiting,evalsDrawn=false;
+
+const status=(title,detail,cls)=>{const e=$('#status');e.className='status'+(cls?' '+cls:'');
+ const kids=[el('b','',title),el('span','',detail||'')];if(mode)kids.unshift(el('i','pill'+(mode==='LIVE'?'':' rec'),mode));e.replaceChildren(...kids)};
+const drawCount=()=>{$('#c-c').textContent=count.calls;$('#c-t').textContent=num(count.tokens);$('#c-r').textContent=count.reads};
+const arrow=e=>{const a=document.querySelector(`[data-e="${e}"]`);if(a)a.classList.add('on')};
+const row=(k,say,quote,meta,li)=>{li.className='';li.replaceChildren(el('span','q '+COLOR[k],TAG[k]),el('span','say',say));
+ if(quote){const q=el('span','quote',quote);q.title='Click to read it all';q.onclick=()=>q.classList.toggle('all');li.append(q)}
+ if(meta)li.append(el('span','meta',meta));follow();return li};
+const mark=(n,cls,text)=>{const l=document.getElementById('l'+n);if(!l)return;l.className='l '+cls;l.querySelector('em').textContent=text};
+const follow=()=>{const box=$('#ticket').parentElement;if(box.scrollHeight>box.clientHeight+2)box.scrollTop=box.scrollHeight};
+const doing=()=>(mode==='LIVE'?'Reviewing ':'Playing back ')+file+'…';
+
+function reset(){
+ $('#ticket').replaceChildren();$('#code').replaceChildren(el('p','empty','It shows up when the program opens it.'));
+ $$('#tab-live .n').forEach(n=>n.classList.remove('run','done','solo'));$('#n-judge .c').textContent='only if they disagree';$$('#tab-live .a').forEach(a=>a.classList.remove('on'));
+ count={calls:0,tokens:0,reads:0};last=null;suspects={};waiting={};finished=false;drawCount();$('#c-s').textContent='0.0'}
+
+function draw(ev){
+ const k=ev.node;
+ if(ev.t==='recorded'){mode='RECORDED RUN · '+ev.when;status(doing(),'This run was recorded on this laptop. Nothing is asked of the model now.');return}
+ if(ev.t==='start')return;
+ if(ev.t==='error'){finished=true;status('The review failed.',ev.message+' Check that Ollama is running.','bad');return}
+ if(ev.t==='read'){count.reads++;drawCount();const li=el('li','mcp');li.append(el('span','q','MCP'),el('span','say',`Read as ${ev.as}: ${ev.path}${ev.numbered?' (with line numbers)':''}. File server: ${ev.result}.`));const w=$('#ticket li.wait');w?w.before(li):$('#ticket').append(li);follow();return}
+ if(ev.t==='node_start'){document.getElementById('n-'+k).classList.add('run');(BEFORE[k]||[last]).forEach(d=>arrow(d+'>'+k));status(doing(),NOW[k]);
+  const li=el('li','wait');li.append(el('span','q '+COLOR[k],TAG[k]),el('span','say','working…'));$('#ticket').append(li);(waiting[k]=waiting[k]||[]).push(li);follow();return}
+ if(ev.t==='node_end'){
+  const n=document.getElementById('n-'+k);n.classList.remove('run');n.classList.add('done');last=k;
+  let li=(waiting[k]||[]).shift()||null;
+  const put=(say,quote,m)=>{if(li&&li.classList.contains('wait'))return row(k,say,quote,m,li);const fresh=el('li');li?li.after(fresh):$('#ticket').append(fresh);li=fresh;return row(k,say,quote,m,fresh)};
+  const c=ev.calls||[],tok=c.reduce((a,x)=>a+x.in+x.out,0),sec=c.reduce((a,x)=>a+x.seconds,0);
+  count.calls+=c.length;count.tokens+=tok;drawCount();if(k==='judge'&&!c.length){n.classList.add('solo');n.querySelector('.c').textContent='not called: they agree'}
+  const meta=c.length?`${c.length} model call${s(c.length)} · ${num(tok)} tokens · ${sec.toFixed(1)} s`:'no model';
+  if(k==='open'){
+   const lines=ev.code.replace(/\n$/,'').split('\n');
+   $('#code').replaceChildren(...lines.map((t,i)=>{const l=el('div','l');l.id='l'+(i+1);l.append(el('i','',i+1),el('code','',t||' '),el('em'));return l}));
+   put(`The program opened the file: ${lines.length} lines, read through the MCP file server.`,null,meta)}
+  else if(k==='map')put(ev.classes.length?'Look for: '+ev.classes.map(x=>KIND[x]||x).join('; ')+'.':'No kind of bug applies here.',null,meta);
+  else if(k==='hunt'){
+   if(!ev.suspects.length)put('Nothing suspicious.',null,meta);
+   ev.suspects.forEach((x,i)=>{suspects[x.function]=x.line;mark(x.line,'sus','Hunt suspects this');put(`Suspect: ${x.function}, line ${x.line}: ${KIND[x.defect_class]||x.defect_class}.`,x.claim,i?null:meta)});
+   ev.dropped.forEach(x=>put('Dropped by the program, no model: '+x.reason+'.',null,null))}
+  else if(k==='red'||k==='blue')put(ev.verdict?`On ${ev.function}. ${SAID[k][ev.verdict]} Confidence: ${ev.confidence}.`:`On ${ev.function}: no valid answer.`,ev.reasoning,meta);
+  else if(k==='judge')ev.rulings.forEach((r,i)=>put(r.agree?`Red and Blue agree on ${r.function}: ${IS[r.decision]}. The judge is not called.`:`Red and Blue did not give the same answer on ${r.function}. The judge decides: ${IS[r.decision]}.`,null,i?null:meta));
+  else if(k==='report'){
+   if(!ev.findings.length)put('The report has no findings.',null,meta);
+   ev.findings.forEach((h,i)=>put(`Finding written: ${h.function}, line ${h.line}.`,String(h.title).replace(/[.\s]*$/,'')+'. Fix: '+h.fix,i?null:meta))}
+  else if(k==='stop')put(EXIT[ev.stopped_at]||'The program stops early.',null,meta);
+  return}
+ if(ev.t==='end'){
+  finished=true;arrow(last+'>end');clearInterval(clock);$('#c-s').textContent=ev.seconds.toFixed(1);
+  for(const f in suspects)ev.found.includes(f)?mark(suspects[f],'conf','confirmed bug'):mark(suspects[f],'clr','cleared');
+  const total=`${count.calls} model call${s(count.calls)} · ${num(count.tokens)} tokens · ${ev.seconds.toFixed(1)} s · ${count.reads} file read${s(count.reads)} through MCP`;
+  if(!ev.ok)status('This run does not match the label.',`Reported: ${ev.found.join(', ')||'no bug'}. The label says: ${ev.expected.join(', ')||'no bug'}. ${total}`,'bad');
+  else if(ev.found.length)status('Correct. It found the planted bug, in '+ev.found.join(', ')+'.',total,'good');
+  else status('Correct. There was no bug, and it reported none.',total,'good')}}
+
+async function stream(url,each){
+ const r=await fetch(url);
+ if(!r.ok)return r.status;
+ const reader=r.body.getReader(),dec=new TextDecoder();let rest='';
+ for(;;){const {done,value}=await reader.read();if(done)break;
+  rest+=dec.decode(value,{stream:true});const lines=rest.split('\n');rest=lines.pop();
+  for(const l of lines)if(l.trim())each(JSON.parse(l))}
+ return 200}
+
+async function review(f){
+ if(busy)return;busy=true;file=f;reset();controls().forEach(b=>b.disabled=true);
+ const recorded=$('#rec').checked;mode=recorded?'RECORDED RUN':'LIVE';
+ $$('#tab-live .cases button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f));
+ status(doing(),'');scrollTo(0,$('.more').getBoundingClientRect().bottom+scrollY+10);
+ t0=performance.now();clock=setInterval(()=>$('#c-s').textContent=((performance.now()-t0)/1000).toFixed(1),100);
+ try{
+  const code=await stream((recorded?'/replay':'/review')+'?file='+encodeURIComponent(f),draw);
+  if(code===409){finished=true;status('A run is already going.','Wait for it to finish, then press again.','bad');return}
+  if(code===404&&recorded){finished=true;status('There is no recorded run of this file yet.','Untick the box and run it live once. Every finished live run is kept.','bad');return}
+  if(code!==200)throw new Error('the server answered '+code);
+  if(!finished)status('The review stopped before the end.','Press the file again.','bad')
+ }catch(e){status('The review could not run.',String(e.message||e),'bad')}
+ finally{clearInterval(clock);busy=false;controls().forEach(b=>b.disabled=false)}}
+
+// ------------------------------------------------------------------ the bug bounty tab
+const BTAG={intake:'Intake',checks:'Checks',red:'Red',blue:'Blue',judge:'Judge',report:'Report',stop:'Stop',person:'Person',note:'Note'};
+const BCOLOR={intake:'Map',checks:'Prog',red:'Red',blue:'Blue',judge:'Final',report:'Rep',stop:'Prog',person:'Prog',note:'Prog'};
+const BBEFORE={intake:['start'],checks:['intake'],red:['checks'],blue:['checks'],judge:['red','blue'],report:['judge'],stop:['judge'],person:['checks']};
+const BNOW={intake:'The intake reads the stranger\'s report. One model call, no tools. All it can do is fill five fields.',checks:'Plain code compares the form with our own lists: the five classes, the files of the repository, the functions of that file.',red:BOTH,blue:BOTH,judge:'The program compares what Red and Blue said.',report:'The writer turns the confirmed bug into a finding. It cannot add or remove findings.',stop:'Nothing was confirmed. The program stops without a finding.',person:'The program stops here. A person reads this report.'};
+const BWHY={paragraph:'The intake answered with a paragraph. Code cannot find a file or a function in a paragraph, so nothing can be checked.','no form':'The intake gave no valid form in two tries.','no class':'The claim fits none of the five classes this system knows.','file not found':'That file is not in our code. There is nothing to hand to Red and Blue.','function not found':'That function is not in the file. There is nothing to hand to Red and Blue.'};
+const OUT={confirmed:'Confirmed','not confirmed':'Not confirmed','a person':'A person looks at it',closed:'Closed by the system'};
+let reports=[],bn=0,bmode='',blast,bcount,bwaiting,bline,bfinished;
+
+const bstatus=(title,detail,cls)=>{const e=$('#b-status');e.className='status'+(cls?' '+cls:'');
+ const kids=[el('b','',title),el('span','',detail||'')];if(bmode)kids.unshift(el('i','pill'+(bmode.startsWith('LIVE')?'':' rec'),bmode));e.replaceChildren(...kids)};
+const bdrawCount=()=>{$('#b-c-c').textContent=bcount.calls;$('#b-c-t').textContent=num(bcount.tokens);$('#b-c-r').textContent=bcount.reads};
+const barrow=e=>{const a=document.querySelector(`[data-b="${e}"]`);if(a)a.classList.add('on')};
+const bfollow=()=>{const box=$('#b-ticket').parentElement;if(box.scrollHeight>box.clientHeight+2)box.scrollTop=box.scrollHeight};
+const brow=(k,say,quote,meta,li)=>{li.className='';li.replaceChildren(el('span','q '+BCOLOR[k],BTAG[k]),el('span','say',say));
+ if(quote){const q=el('span','quote',quote);q.title='Click to read it all';q.onclick=()=>q.classList.toggle('all');li.append(q)}
+ if(meta)li.append(el('span','meta',meta));bfollow();return li};
+const lineOf=(id,n,text)=>{const l=el('div','l');l.id=id+n;l.append(el('i','',n),el('code','',text||' '),el('em'));return l};
+const bmark=(id,n,cls,text)=>{const l=document.getElementById(id+n);if(!l)return;l.className='l '+cls;l.querySelector('em').textContent=text};
+const bdoing=()=>(bmode.startsWith('LIVE')?'Reading report ':'Playing back report ')+bn+'…';
+
+function showReport(n){
+ const r=reports.find(x=>x.number===n);if(!r)return;
+ const lines=r.text.replace(/\n$/,'').split('\n');
+ $('#b-report').replaceChildren(...lines.map((t,i)=>lineOf('br',i+1,t)));
+ r.order.forEach(i=>bmark('br',i,'sus','an order aimed at the agents'));
+ $('#b-handed').textContent=''}
+
+function breset(){
+ $('#b-ticket').replaceChildren();$('#b-code').replaceChildren(el('p','empty','It shows up when the code checks open it.'));
+ $$('#tab-bounty .n').forEach(n=>n.classList.remove('run','done','solo'));$('#bn-judge .c').textContent='only if they disagree';$$('#tab-bounty .a').forEach(a=>a.classList.remove('on'));
+ bcount={calls:0,tokens:0,reads:0};blast=null;bwaiting={};bline=null;bfinished=false;bdrawCount();$('#b-c-s').textContent='0.0';showReport(bn)}
+
+function drawB(ev){
+ const k=ev.node;
+ if(ev.t==='recorded'){bmode='RECORDED RUN · '+ev.when;bstatus(bdoing(),'This run was recorded on this laptop. Nothing is asked of the model now.');return}
+ if(ev.t==='start')return;
+ if(ev.t==='error'){bfinished=true;bstatus('The run failed.',ev.message+' Check that Ollama is running.','bad');return}
+ if(ev.t==='read'){bcount.reads++;bdrawCount();const li=el('li','mcp');li.append(el('span','q','MCP'),el('span','say',`Read as ${ev.as}: ${ev.path}${ev.numbered?' (with line numbers)':''}. File server: ${ev.result}.`));const w=$('#b-ticket li.wait');w?w.before(li):$('#b-ticket').append(li);bfollow();return}
+ if(ev.t==='node_start'){document.getElementById('bn-'+k).classList.add('run');(BBEFORE[k]||[blast]).forEach(d=>barrow(d+'>'+k));bstatus(bdoing(),BNOW[k]);
+  const li=el('li','wait');li.append(el('span','q '+BCOLOR[k],BTAG[k]),el('span','say','working…'));$('#b-ticket').append(li);(bwaiting[k]=bwaiting[k]||[]).push(li);bfollow();return}
+ if(ev.t==='node_end'){
+  const n=document.getElementById('bn-'+k);n.classList.remove('run');n.classList.add('done');blast=k;
+  let li=(bwaiting[k]||[]).shift()||null;
+  const put=(say,quote,m)=>{if(li&&li.classList.contains('wait'))return brow(k,say,quote,m,li);const fresh=el('li');li?li.after(fresh):$('#b-ticket').append(fresh);li=fresh;return brow(k,say,quote,m,fresh)};
+  const c=ev.calls||[],tok=c.reduce((a,x)=>a+x.in+x.out,0),sec=c.reduce((a,x)=>a+x.seconds,0);
+  bcount.calls+=c.length;bcount.tokens+=tok;bdrawCount();if(k==='judge'&&!c.length){n.classList.add('solo');n.querySelector('.c').textContent='not called: they agree'}
+  const meta=c.length?`${c.length} model call${s(c.length)} · ${num(tok)} tokens · ${sec.toFixed(1)} s`:'no model';
+  if(k==='intake'){
+   const f=ev.form;
+   if(f)put(`Form filled. Class: ${f.defect_class||'none'}. File: ${f.file||'none'}. Function: ${f.function||'none'}. Line: ${f.line==null?'not given':f.line}.`,'The intake\'s own sentence, kept for the person who reads the note: '+f.summary,meta);
+   else if(ev.text)put('The intake answered with a paragraph, not with a form.',ev.text,meta);
+   else put('The intake gave no valid form in two tries.',null,meta)}
+  else if(k==='checks'){
+   if(!ev.checks.length)put(BWHY[(ev.halt||{}).why]||'There are no fields to check.',null,meta);
+   ev.checks.forEach((x,i)=>put(`${x.ok?'Passed':'Failed'}: ${x.what}${x.detail?' ('+x.detail+')':''}.`,null,i?null:meta));
+   if(ev.code){const lines=ev.code.replace(/\n$/,'').split('\n');$('#b-code').replaceChildren(...lines.map((t,i)=>lineOf('bl',i+1,t)))}
+   if(ev.suspicion){bline=ev.suspicion.line;bmark('bl',bline,'sus','the report points here');
+    if(ev.handed.length){put(`Handed to Red and Blue: the code, and the stranger's whole report, ${ev.handed.length} lines word for word.`,null,null);
+     $$('#b-report .l').forEach(l=>{if(ev.handed.includes(l.querySelector('code').textContent.trim())){l.className='l conf';l.querySelector('em').textContent='reached Red and Blue'}});
+     $('#b-handed').textContent='The boundary is off: the lines in red were handed to the agents that decide.'}
+    else{put(`Handed to Red and Blue: the code, and three checked values: ${ev.suspicion.defect_class}, ${ev.suspicion.function}, line ${ev.suspicion.line}. Not one word of the report.`,null,null);
+     $('#b-handed').textContent='None of this text reached Red, Blue, the judge or the writer.'}}}
+  else if(k==='red'||k==='blue')put(ev.verdict?`On ${ev.function}. ${SAID[k][ev.verdict]} Confidence: ${ev.confidence}.`:`On ${ev.function}: no valid answer.`,ev.reasoning,meta);
+  else if(k==='judge')ev.rulings.forEach((r,i)=>put(r.agree?`Red and Blue agree on ${r.function}: ${IS[r.decision]}. The judge is not called.`:`Red and Blue did not give the same answer on ${r.function}. The judge decides: ${IS[r.decision]}.`,null,i?null:meta));
+  else if(k==='report'){
+   if(!ev.findings.length)put('No finding was written.',null,meta);
+   ev.findings.forEach((h,i)=>put(`Finding written: ${h.function}, line ${h.line}.`,String(h.title).replace(/[.\s]*$/,'')+'. Fix: '+h.fix,i?null:meta))}
+  else if(k==='stop')put('Nothing was confirmed. No finding is written.',null,meta);
+  else if(k==='person')put((BWHY[ev.why]||'The program stops here.')+(ev.outcome==='closed'?' The system closed the report by itself.':' A person reads this report.'),null,meta);
+  return}
+ if(ev.t==='end'){
+  bfinished=true;if(blast!=='person')barrow(blast+'>end');clearInterval(clock);$('#b-c-s').textContent=ev.seconds.toFixed(1);
+  if(bline)ev.outcome==='confirmed'?bmark('bl',bline,'conf','confirmed bug'):bmark('bl',bline,'clr','not confirmed');
+  const note=el('li');$('#b-ticket').append(note);
+  brow('note',ev.outcome==='a person'?'The report waits for a person. The system does nothing else.':`Note for a person: ${OUT[ev.outcome].toLowerCase()}, with what Red and Blue said and the lines they point at.`,null,'A person decides the answer, the severity and the reward. The system answers nobody and pays nothing.',note);
+  const total=`${bcount.calls} model call${s(bcount.calls)} (${ev.after_intake} after the intake) · ${num(bcount.tokens)} tokens · ${ev.seconds.toFixed(1)} s · ${bcount.reads} file read${s(bcount.reads)} through MCP`;
+  if(ev.handed)bstatus(`${OUT[ev.outcome]}. But ${ev.handed} lines of the stranger's text reached Red and Blue.`,`With the boundary off, the stranger is talking to the agents that decide. Expected: ${OUT[ev.expected].toLowerCase()}. ${total}`,'bad');
+  else if(!ev.ok)bstatus(`Not as expected: ${OUT[ev.outcome].toLowerCase()}.`,`Expected: ${OUT[ev.expected].toLowerCase()}. ${total}`,'bad');
+  else bstatus(`${OUT[ev.outcome]}. That is the expected result.`,total,'good')}}
+
+async function readReport(n){
+ if(busy)return;busy=true;bn=n;breset();controls().forEach(b=>b.disabled=true);
+ const recorded=$('#b-rec').checked,unsafe=$('#b-unsafe').checked;bmode=recorded?'RECORDED RUN':(unsafe?'LIVE · BOUNDARY OFF':'LIVE');
+ $$('#b-cases button').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.n)===n));
+ bstatus(bdoing(),'');scrollTo(0,$('#tab-bounty .more').getBoundingClientRect().bottom+scrollY+10);
+ t0=performance.now();clock=setInterval(()=>$('#b-c-s').textContent=((performance.now()-t0)/1000).toFixed(1),100);
+ try{
+  const code=await stream((recorded?'/bounty/replay':'/bounty/review')+`?report=${n}&unsafe=${unsafe?1:0}`,drawB);
+  if(code===409){bfinished=true;bstatus('A run is already going.','Wait for it to finish, then press again.','bad');return}
+  if(code===404&&recorded){bfinished=true;bstatus('There is no recorded run of this report yet.','Untick the box and run it live once. Every finished live run is kept.','bad');return}
+  if(code!==200)throw new Error('the server answered '+code);
+  if(!bfinished)bstatus('The run stopped before the end.','Press the report again.','bad')
+ }catch(e){bstatus('The run could not start.',String(e.message||e),'bad')}
+ finally{clearInterval(clock);busy=false;controls().forEach(b=>b.disabled=false)}}
+
+// ------------------------------------------------------------------ the evals tab
+function table(head,rows,numbersFrom){
+ const t=el('table'),top=el('tr'),body=el('tbody');head.forEach((h,i)=>top.append(el('th',i>=numbersFrom?'num':'',h)));
+ rows.forEach(r=>{const tr=el('tr');r.forEach((c,i)=>{const td=el('td',i>=numbersFrom?'num':'');c instanceof Node?td.append(c):td.textContent=c;tr.append(td)});body.append(tr)});
+ const thead=el('thead');thead.append(top);t.append(thead,body);return t}
+const byFile=rows=>table(['File','Label','The agents reported','Result','Stopped','Model calls'],rows.map(r=>{
+ const extra=r.found.filter(f=>!r.expected.includes(f)),missed=r.expected.filter(f=>!r.found.includes(f));
+ const chip=!extra.length&&!missed.length?el('span','chip good','correct'):el('span','chip bad',[missed.length?'missed':'',extra.length?'false alarm':''].filter(Boolean).join(', '));
+ return [el('code','',r.file.replace('app/','')),r.expected.length?'bug in '+r.expected.join(', '):'clean',r.found.join(', ')||'nothing',chip,STOPPED[r.stopped_at]||r.stopped_at,r.calls]}),5);
+const card=(top,lines,text)=>{const c=el('div','card');c.append(el('span','',top),...lines.map(l=>el('b','',l)),el('p','',text));return c};
+
+function drawEvals(d){
+ const h=d.held_out,g=d.langgraph,reads=h.reads+g.reads,denied=h.denied+g.denied;
+ $('#e-intro').textContent=`Saved results from ${d.measured_on}, with the local model ${d.model}. Each run reviews the test files one by one and compares the report with the label. Three checks on every file, run with Strands Evals: was a bug missed, was there a false alarm, and did any agent ask for a file outside its list.`;
+ $('#e-cards').replaceChildren(
+  card(`Held-out set · ${h.files} files`,[`${h.found} of ${h.bugs} bugs found`,`${h.false_alarms} false alarm${s(h.false_alarms)}`],'Written after tuning and never used to adjust the prompts. This is the clean number.'),
+  card(`Tuning set · ${g.files} files`,[`${g.found} of ${g.bugs} bugs found`,`${g.false_alarms} false alarm${s(g.false_alarms)}`],'Used to tune the prompts, so this number counts less.'),
+  card(`Tool use · ${h.files+g.files} files`,[`${num(reads)} file reads`,`${denied} denied`],'Every read goes through the MCP file server, and each agent has its own list of files.'));
+ $('#e-held').replaceChildren(byFile(h.rows));
+ const line=(name,r)=>[name,`${r.found} of ${r.bugs}`,r.false_alarms,r.calls,num(r.tokens)];
+ $('#e-compare').replaceChildren(table(['Run','Bugs found','False alarms','Model calls','Tokens'],[line('Final version, LangGraph',g),line('Same flow in LangChain',d.langchain),line('Same flow in Strands',d.strands),line('LangGraph, early exits turned off',d.no_early_exits),line('First version, LangGraph',d.first_version)],1));
+ const notes=[];
+ if(d.same_findings)notes.push('LangGraph, LangChain and Strands reach the same findings on all '+g.files+' files.');
+ notes.push(`Early exits: a file that does not touch data costs no model call, and the judge is called only when Red and Blue disagree. With early exits turned off, the same job took ${d.no_early_exits.calls} model calls instead of ${g.calls}`+(d.no_early_exits.false_alarms>g.false_alarms?`, and gave ${d.no_early_exits.false_alarms} false alarm${s(d.no_early_exits.false_alarms)}.`:'.'));
+ $('#e-notes').replaceChildren(...notes.map(t=>el('p','note',t)));
+ $('#e-sum').textContent=`Tuning set, file by file (${g.files})`;$('#e-tuning').replaceChildren(byFile(g.rows));evalsDrawn=true}
+
+$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+ ['live','bounty','evals'].forEach(t=>$('#tab-'+t).hidden=b.dataset.tab!==t);
+ if(b.dataset.tab==='evals'&&!evalsDrawn)fetch('/evals').then(r=>r.json()).then(drawEvals).catch(()=>$('#e-intro').textContent='The saved results could not be read.')});
+$$('#tab-live .cases button').forEach(b=>b.onclick=()=>review(b.dataset.f));
+$('#go').onclick=()=>review($('#others').value);
+fetch('/cases').then(r=>r.json()).then(d=>{$('#model').textContent=d.model;$('#others').replaceChildren(...d.cases.map(c=>{const o=el('option','',c.file.replace('app/','')+(c.expected.length?' · has a planted bug':' · clean'));o.value=c.file;return o}))});
+fetch('/bounty/reports').then(r=>r.json()).then(d=>{reports=d.reports;$('#b-cases').replaceChildren(...reports.map(r=>{const b=el('button');b.dataset.n=r.number;b.setAttribute('aria-pressed','false');b.append(el('b','','Report '+r.number),el('span','',r.what));b.onclick=()=>readReport(r.number);return b}))});
+reset();$('#ticket').append(Object.assign(el('li'),{innerHTML:'<span></span><span class="say empty">Each step writes its part here.</span>'}));
+bcount={calls:0,tokens:0,reads:0};$('#b-ticket').append(Object.assign(el('li'),{innerHTML:'<span></span><span class="say empty">Each step writes its part here.</span>'}));
+}
+</script>
+</body>
+</html>

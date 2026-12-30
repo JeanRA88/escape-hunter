@@ -1,0 +1,9 @@
+.venv/
+.venv-server/
+.venv
+.venv-server
+__pycache__/
+*.pyc
+runs/
+file_server/logs/
+.DS_Store

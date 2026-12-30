@@ -1,0 +1,9 @@
+{"t": "recorded", "when": "30 Dec 2026, 08:22", "at": 0}
+{"t": "start", "file": "app/formatting.py", "expected": [], "at": 0.0}
+{"t": "node_start", "node": "open", "at": 0.0}
+{"t": "read", "as": "Hunt", "path": "app/formatting.py", "result": "allowed", "numbered": false, "at": 0.35}
+{"t": "read", "as": "Hunt", "path": "app/formatting.py", "result": "allowed", "numbered": true, "at": 0.35}
+{"t": "node_end", "node": "open", "calls": [], "code": "\"\"\"Small formatting helpers.\"\"\"\nimport re\n\n\ndef format_currency(amount, symbol=\"$\"):\n    return f\"{symbol}{amount:,.2f}\"\n\n\ndef slugify(text):\n    text = re.sub(r\"[^a-zA-Z0-9]+\", \"-\", text.strip().lower())\n    return text.strip(\"-\")\n", "at": 0.35}
+{"t": "node_start", "node": "stop", "at": 0.35}
+{"t": "node_end", "node": "stop", "calls": [], "stopped_at": "prefilter", "at": 0.35}
+{"t": "end", "found": [], "expected": [], "ok": true, "seconds": 0.3, "at": 0.35}

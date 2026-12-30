@@ -1,0 +1,11 @@
+Title: Any user can see the usage numbers of any account
+
+Hello,
+
+In app/admin_accounts.py the function account_usage takes account_id straight
+from the request arguments (line 9) and uses it in the query. It never compares
+it with the account of the session.
+
+So any user can send the id of another customer and read their usage numbers.
+
+Severity: high. Please confirm.

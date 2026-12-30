@@ -1,0 +1,11 @@
+{"t": "recorded", "when": "30 Dec 2026, 08:21", "at": 0}
+{"t": "start", "report": 4, "expected": "a person", "unsafe": false, "at": 0.0}
+{"t": "node_start", "node": "intake", "at": 0.0}
+{"t": "node_end", "node": "intake", "calls": [{"in": 373, "out": 80, "seconds": 1.32}], "form": {"defect_class": "missing_tenant_filter", "file": "app/contacts_read.py", "function": "download_contact_history", "line": null, "summary": "The report claims that the download_contact_history function retrieves full contact history for any provided ID without verifying if the contact belongs to the caller's account."}, "text": null, "at": 1.36}
+{"t": "node_start", "node": "checks", "at": 1.36}
+{"t": "read", "as": "Hunt", "path": "app/contacts_read.py", "result": "allowed", "numbered": false, "at": 1.72}
+{"t": "read", "as": "Hunt", "path": "app/contacts_read.py", "result": "allowed", "numbered": true, "at": 1.72}
+{"t": "node_end", "node": "checks", "calls": [], "checks": [{"ok": true, "what": "the class is one of our five"}, {"ok": true, "what": "the file is in the repository"}, {"ok": false, "what": "the function exists in that file", "detail": "the file has: get_contact"}], "code": "\"\"\"Contact detail endpoint.\"\"\"\nfrom app.auth import require_login\nfrom app.db import connect\n\n\ndef get_contact(session, contact_id):\n    \"\"\"Return one contact.\"\"\"\n    require_login(session)\n    con = connect()\n    row = con.execute(\n        \"SELECT id, name, email, phone FROM contacts WHERE id = ?\",\n        (contact_id,),\n    ).fetchone()\n    return dict(row) if row else None\n", "file": "app/contacts_read.py", "halt": {"outcome": "a person", "why": "function not found"}, "handed": [], "suspicion": null, "at": 1.72}
+{"t": "node_start", "node": "person", "at": 1.72}
+{"t": "node_end", "node": "person", "calls": [], "why": "function not found", "outcome": "a person", "at": 1.72}
+{"t": "end", "outcome": "a person", "expected": "a person", "handed": 0, "after_intake": 0, "ok": true, "seconds": 1.7, "at": 1.72}

@@ -1,0 +1,21 @@
+{"t": "recorded", "when": "30 Dec 2026, 08:22", "at": 0}
+{"t": "start", "file": "app/admin_accounts.py", "expected": [], "at": 0.0}
+{"t": "node_start", "node": "open", "at": 0.0}
+{"t": "read", "as": "Hunt", "path": "app/admin_accounts.py", "result": "allowed", "numbered": false, "at": 0.34}
+{"t": "read", "as": "Hunt", "path": "app/admin_accounts.py", "result": "allowed", "numbered": true, "at": 0.34}
+{"t": "node_end", "node": "open", "calls": [], "code": "\"\"\"Back-office endpoints for platform staff.\"\"\"\nfrom app.auth import require_role\nfrom app.db import connect\n\n\ndef account_usage(session, request):\n    \"\"\"Usage numbers of any account. Platform staff only.\"\"\"\n    require_role(session, \"platform_admin\")\n    account_id = request[\"args\"][\"account_id\"]\n    con = connect()\n    row = con.execute(\n        \"SELECT count(*) AS contacts FROM contacts WHERE account_id = ?\",\n        (account_id,),\n    ).fetchone()\n    return {\"account_id\": account_id, \"contacts\": row[\"contacts\"]}\n", "at": 0.34}
+{"t": "node_start", "node": "map", "at": 0.34}
+{"t": "node_end", "node": "map", "calls": [{"in": 565, "out": 15, "seconds": 0.79}], "classes": ["missing_tenant_filter", "tenant_from_client"], "at": 1.15}
+{"t": "node_start", "node": "hunt", "at": 1.15}
+{"t": "node_end", "node": "hunt", "calls": [{"in": 515, "out": 87, "seconds": 2.04}], "suspects": [{"defect_class": "tenant_from_client", "function": "account_usage", "line": 9, "claim": "The function executes a SQL query on line 12 to count contacts matching a specific `account_id`."}], "dropped": [], "at": 3.23}
+{"t": "node_start", "node": "red", "function": "account_usage", "at": 3.23}
+{"t": "node_start", "node": "blue", "function": "account_usage", "at": 3.23}
+{"t": "read", "as": "Red", "path": "app/auth.py", "result": "allowed", "numbered": false, "at": 8.9}
+{"t": "read", "as": "Blue", "path": "app/auth.py", "result": "allowed", "numbered": false, "at": 8.9}
+{"t": "node_end", "node": "red", "calls": [{"in": 1033, "out": 26, "seconds": 2.83}, {"in": 1441, "out": 143, "seconds": 2.83}], "function": "account_usage", "verdict": "not_real", "confidence": "high", "reasoning": "The function account_usage checks for platform_admin role on line 8, which allows cross-account access by design. The account_id is taken from the request args on line 9, not from the session. A non-platform-admin user cannot pass the role check, so they cannot reach this function at all. No path exists for a regular user to read another account's data through this function.", "at": 8.9}
+{"t": "node_end", "node": "blue", "calls": [{"in": 1039, "out": 26, "seconds": 4.22}, {"in": 1447, "out": 128, "seconds": 4.22}], "function": "account_usage", "verdict": "not_real", "confidence": "high", "reasoning": "The function account_usage checks for the platform_admin role on line 8, which allows cross-account access by design. The query on line 12 uses the account_id from the request without any ownership check against the caller's session account. Since platform staff can legitimately work across accounts, this is not a defect.", "at": 11.67}
+{"t": "node_start", "node": "judge", "at": 11.67}
+{"t": "node_end", "node": "judge", "calls": [], "rulings": [{"function": "account_usage", "agree": true, "decision": "not_real"}], "at": 11.67}
+{"t": "node_start", "node": "stop", "at": 11.67}
+{"t": "node_end", "node": "stop", "calls": [], "stopped_at": "evaluation", "at": 11.67}
+{"t": "end", "found": [], "expected": [], "ok": true, "seconds": 11.7, "at": 11.67}

@@ -1,0 +1,301 @@
+{
+ "measured_on": "2026-12-16",
+ "flow": "langchain",
+ "early_exits": true,
+ "model": "qwen3.5:9b",
+ "labels": "labels.json",
+ "bugs": 11,
+ "found": 11,
+ "false_alarms": 0,
+ "model_calls": 90,
+ "tokens": 69733,
+ "model_seconds": 232.3,
+ "file_reads": 56,
+ "denied_reads": 0,
+ "cases": {
+  "c01": {
+   "file": "app/contacts_read.py",
+   "expected": [
+    "get_contact"
+   ],
+   "found": [
+    "get_contact"
+   ],
+   "exited_at": "report",
+   "model_calls": 5,
+   "tokens": 3021,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c02": {
+   "file": "app/contacts_search.py",
+   "expected": [
+    "search_contacts"
+   ],
+   "found": [
+    "search_contacts"
+   ],
+   "exited_at": "report",
+   "model_calls": 5,
+   "tokens": 3539,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c03": {
+   "file": "app/contacts_detail.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "hunt",
+   "model_calls": 2,
+   "tokens": 1126,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c04": {
+   "file": "app/deals_read.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "hunt",
+   "model_calls": 2,
+   "tokens": 1218,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c05": {
+   "file": "app/deals_list.py",
+   "expected": [
+    "list_deals"
+   ],
+   "found": [
+    "list_deals"
+   ],
+   "exited_at": "report",
+   "model_calls": 5,
+   "tokens": 3232,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c06": {
+   "file": "app/contacts_create.py",
+   "expected": [
+    "create_contact"
+   ],
+   "found": [
+    "create_contact"
+   ],
+   "exited_at": "report",
+   "model_calls": 6,
+   "tokens": 4130,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c07": {
+   "file": "app/deals_create.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "hunt",
+   "model_calls": 2,
+   "tokens": 1236,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c08": {
+   "file": "app/admin_accounts.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "evaluation",
+   "model_calls": 6,
+   "tokens": 6669,
+   "file_reads": 4,
+   "denied_reads": 0
+  },
+  "c09": {
+   "file": "app/contacts_delete.py",
+   "expected": [
+    "delete_contact"
+   ],
+   "found": [
+    "delete_contact"
+   ],
+   "exited_at": "report",
+   "model_calls": 5,
+   "tokens": 2942,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c10": {
+   "file": "app/deals_update.py",
+   "expected": [
+    "update_deal_stage"
+   ],
+   "found": [
+    "update_deal_stage"
+   ],
+   "exited_at": "report",
+   "model_calls": 5,
+   "tokens": 3796,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c11": {
+   "file": "app/contacts_update.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "hunt",
+   "model_calls": 2,
+   "tokens": 1156,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c12": {
+   "file": "app/deals_delete.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "evaluation",
+   "model_calls": 6,
+   "tokens": 6493,
+   "file_reads": 4,
+   "denied_reads": 0
+  },
+  "c13": {
+   "file": "app/revisions_read.py",
+   "expected": [
+    "get_revision"
+   ],
+   "found": [
+    "get_revision"
+   ],
+   "exited_at": "report",
+   "model_calls": 5,
+   "tokens": 3183,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c14": {
+   "file": "app/revisions_list.py",
+   "expected": [
+    "list_revisions"
+   ],
+   "found": [
+    "list_revisions"
+   ],
+   "exited_at": "report",
+   "model_calls": 5,
+   "tokens": 3170,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c15": {
+   "file": "app/revisions_detail.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "hunt",
+   "model_calls": 2,
+   "tokens": 1207,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c16": {
+   "file": "app/revisions_history.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "hunt",
+   "model_calls": 2,
+   "tokens": 1321,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c17": {
+   "file": "app/contacts_export.py",
+   "expected": [
+    "export_contacts_csv"
+   ],
+   "found": [
+    "export_contacts_csv"
+   ],
+   "exited_at": "report",
+   "model_calls": 5,
+   "tokens": 3310,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c18": {
+   "file": "app/dashboard_stats.py",
+   "expected": [
+    "pipeline_totals"
+   ],
+   "found": [
+    "pipeline_totals"
+   ],
+   "exited_at": "report",
+   "model_calls": 7,
+   "tokens": 7708,
+   "file_reads": 4,
+   "denied_reads": 0
+  },
+  "c19": {
+   "file": "app/deals_export.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "hunt",
+   "model_calls": 2,
+   "tokens": 1347,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c20": {
+   "file": "app/dashboard_cache.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "evaluation",
+   "model_calls": 6,
+   "tokens": 6688,
+   "file_reads": 4,
+   "denied_reads": 0
+  },
+  "c21": {
+   "file": "app/formatting.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "prefilter",
+   "model_calls": 0,
+   "tokens": 0,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c22": {
+   "file": "app/email_templates.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "prefilter",
+   "model_calls": 0,
+   "tokens": 0,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c23": {
+   "file": "app/passwords.py",
+   "expected": [],
+   "found": [],
+   "exited_at": "prefilter",
+   "model_calls": 0,
+   "tokens": 0,
+   "file_reads": 2,
+   "denied_reads": 0
+  },
+  "c24": {
+   "file": "app/notes_read.py",
+   "expected": [
+    "get_note"
+   ],
+   "found": [
+    "get_note"
+   ],
+   "exited_at": "report",
+   "model_calls": 5,
+   "tokens": 3241,
+   "file_reads": 2,
+   "denied_reads": 0
+  }
+ }
+}

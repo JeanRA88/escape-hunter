@@ -1,0 +1,3 @@
+# The file server's side: it needs the 2.x line of the mcp package (MCPServer).
+mcp==2.3.0
+pydantic==2.14.4
